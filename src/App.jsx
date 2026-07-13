@@ -4,7 +4,7 @@ import { IoCodeSlash, IoSend } from "react-icons/io5";
 import { RiPlanetLine } from "react-icons/ri";
 import { FaPython } from 'react-icons/fa';
 import { TbPrompt } from 'react-icons/tb';
-import { GoogleGenerativeAI, GoogleGenerativeAIResponseError } from "@google/generative-ai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 function App() {
   const [message, setMessage] = useState("");
