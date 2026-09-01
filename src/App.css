@@ -95,3 +95,7 @@ html {
   list-style-type: disc; /* Style for list items */
   margin-left: 20px; /* Indentation for list items */
 }
+
+.messages .errorMsg {
+  color: #f5c2c7;
+}

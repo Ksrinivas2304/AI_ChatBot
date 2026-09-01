@@ -4,12 +4,14 @@ import { IoCodeSlash, IoSend } from "react-icons/io5";
 import { RiPlanetLine } from "react-icons/ri";
 import { FaPython } from 'react-icons/fa';
 import { TbPrompt } from 'react-icons/tb';
-import { GoogleGenerativeAI, GoogleGenerativeAIResponseError } from "@google/generative-ai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 function App() {
   const [message, setMessage] = useState("");
   const [isHomeScreen, setIsHomeScreen] = useState(true);
   const [messages, setMessages] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const cards = [
     { text: "What is Coding? How can we learn it?", icon: <IoCodeSlash /> },
@@ -18,29 +20,45 @@ function App() {
     { text: "What is Prompt Engineering?", icon: <TbPrompt /> },
   ];
 
-  const hitRequest = () => {
+  const hitRequest = async () => {
     if (message) {
-      generateResponse(message);
+      setIsHomeScreen(false);
+      await generateResponse(message);
     } else {
       alert("You must type something!");
     }
   };
 
   const generateResponse = async (msg) => {
-    if (!msg) return;
+    if (!msg || isLoading) return;
 
-    const genAI = new GoogleGenerativeAI(import.meta.env.VITE_API_KEY);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-    const result = await model.generateContent(msg);
+    const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+    const configError = "Unable to generate a response right now. Please check the app configuration and try again.";
 
-    const newMessages = [
-      ...messages,
-      { type: "userMsg", text: msg },
-      { type: "responseMsg", text: result.response.text() },
-    ];
+    if (!apiKey) {
+      setErrorMessage(configError);
+      return;
+    }
 
-    setMessages(newMessages);
-    setMessage(""); // Clear the input field
+    setIsLoading(true);
+    setErrorMessage("");
+
+    try {
+      const genAI = new GoogleGenerativeAI(apiKey);
+      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const result = await model.generateContent(msg);
+
+      setMessages((prevMessages) => [
+        ...prevMessages,
+        { type: "userMsg", text: msg },
+        { type: "responseMsg", text: result.response.text() },
+      ]);
+      setMessage("");
+    } catch (error) {
+      setErrorMessage(configError);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const newChat = () => {
@@ -48,15 +66,15 @@ function App() {
     setMessages([]);
   };
 
-  const handleCardClick = (text) => {
+  const handleCardClick = async (text) => {
     setIsHomeScreen(false);
     setMessage(text);
-    generateResponse(text);
+    await generateResponse(text);
   };
 
-  const handleKeyPress = (event) => {
+  const handleKeyPress = async (event) => {
     if (event.key === "Enter") {
-      hitRequest();
+      await hitRequest();
     }
   };
 
@@ -97,6 +115,8 @@ function App() {
                 {msg.text}
               </div>
             ))}
+            {isLoading && <div className="responseMsg">Generating response...</div>}
+            {errorMessage && <div className="responseMsg errorMsg">{errorMessage}</div>}
           </div>
         </div>
       )}
@@ -106,21 +126,27 @@ function App() {
           <input
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyPress}
             type="text"
             className="p-[10px] pl-[15px] bg-transparent flex-1 outline-none border-none"
             id="messageBox"
             placeholder="Write your Prompt here..."
+            disabled={isLoading}
           />
-          {message !== "" && (
+          {message !== "" && !isLoading && (
             <i
               className="text-green-500 text-[20px] mr-5 cursor-pointer"
-              onClick={hitRequest}
+              onClick={() => {
+                void hitRequest();
+              }}
             >
               <IoSend />
             </i>
           )}
         </div>
+        {errorMessage && isHomeScreen && (
+          <p className="text-red-400 text-[14px] mt-3">{errorMessage}</p>
+        )}
         <p className="text-[gray] text-[14px] mt-3">EnerGeine uses the Gemini API for responses.And can make so many mistakes,cause it was created by ____nivas__😎 </p>
       </div>
     </div>
